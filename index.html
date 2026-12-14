@@ -164,13 +164,17 @@
 
     function pickHeight(results) {
       const gender = getGender(results);
-      const normal = gender === 'Kadın'
+      const short = gender === 'Kadın'
+        ? ['100 cm', '105 cm', '110 cm', '115 cm', '120 cm', '125 cm', '130 cm', '135 cm', '140 cm', '145 cm']
+        : ['100 cm', '105 cm', '110 cm', '115 cm', '120 cm', '125 cm', '130 cm', '135 cm', '140 cm', '145 cm', '150 cm', '155 cm', '160 cm'];
+      const typical = gender === 'Kadın'
         ? ['150 cm', '155 cm', '160 cm', '165 cm', '168 cm', '170 cm', '172 cm', '175 cm', '178 cm', '180 cm']
         : ['165 cm', '168 cm', '170 cm', '172 cm', '175 cm', '178 cm', '180 cm', '183 cm', '185 cm', '188 cm', '190 cm', '195 cm'];
-      const edge = gender === 'Kadın'
-        ? ['100 cm', '105 cm', '110 cm', '115 cm', '120 cm', '125 cm', '130 cm', '135 cm', '140 cm', '145 cm', '185 cm', '190 cm', '195 cm', '200 cm', '205 cm', '210 cm', '215 cm', '220 cm', '225 cm', '230 cm']
-        : ['100 cm', '105 cm', '110 cm', '115 cm', '120 cm', '125 cm', '130 cm', '135 cm', '140 cm', '145 cm', '150 cm', '155 cm', '160 cm', '200 cm', '205 cm', '210 cm', '215 cm', '220 cm', '225 cm', '230 cm'];
-      return Math.random() < 0.22 ? pick(edge) : pick(normal);
+      const tall = gender === 'Kadın'
+        ? ['185 cm', '190 cm', '195 cm', '200 cm', '205 cm', '210 cm', '215 cm', '220 cm', '225 cm', '230 cm']
+        : ['200 cm', '205 cm', '210 cm', '215 cm', '220 cm', '225 cm', '230 cm'];
+      const roll = Math.random();
+      return roll < 0.20 ? pick(short) : roll < 0.85 ? pick(typical) : pick(tall);
     }
 
     function pickWeight(results) {
@@ -182,6 +186,16 @@
         ? ['40 kg', '95 kg', '100 kg', '110 kg', '120 kg', '130 kg', '140 kg', '160 kg', '180 kg', '216 kg']
         : ['40 kg', '45 kg', '50 kg', '110 kg', '120 kg', '130 kg', '140 kg', '160 kg', '180 kg', '216 kg'];
       return Math.random() < 0.22 ? pick(edge) : pick(normal);
+    }
+
+    function pickAge(choices) {
+      const roll = Math.random();
+      const group = roll < 0.55
+        ? choices.filter(age => Number(age) <= 32)
+        : roll < 0.85
+          ? choices.filter(age => Number(age) >= 34 && Number(age) <= 48)
+          : choices.filter(age => Number(age) >= 52);
+      return pick(group);
     }
 
     function sleep(ms) {
@@ -212,6 +226,7 @@
             name === 'UYUMLULUK' ? pickCompatibility() :
             name === 'BOY' ? pickHeight(results) :
             name === 'KİLO' ? pickWeight(results) :
+            name === 'YAŞ' ? pickAge(choices) :
             pick(choices);
           await sleep(75 + Math.random() * 65);
         }
@@ -235,6 +250,7 @@
           name === 'UYUMLULUK' ? pickCompatibility() :
           name === 'BOY' ? pickHeight(results) :
           name === 'KİLO' ? pickWeight(results) :
+          name === 'YAŞ' ? pickAge(choices) :
           pick(choices);
         $('value').textContent = chosen;
         $('value').classList.remove('roll');
