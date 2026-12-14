@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090910">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Bir Sonraki İlişkin</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #090910; color: #fff; min-height: 100svh; overflow: hidden; }
+    #camera { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: radial-gradient(ellipse at 50% 35%, #29213a, #090910 70%); z-index: 0; }
+    .shade { position: fixed; inset: 0; z-index: 1; background: linear-gradient(180deg, #05050a99, transparent 28%, #05050a55 60%, #05050add); }
+    main { position: relative; z-index: 2; min-height: 100svh; display: flex; flex-direction: column; align-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom)); }
+    .top { text-align: center; margin-top: 4vh; text-shadow: 0 2px 16px #000; }
+    h1 { font-size: clamp(25px, 7vw, 38px); margin: 0; letter-spacing: .04em; font-weight: 850; }
+    .sub { color: #e4d8f5; font-size: 13px; margin-top: 7px; }
+    .stage { width: min(100%, 440px); margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .category { font-size: 13px; letter-spacing: .28em; text-transform: uppercase; color: #f2d8ff; font-weight: 750; text-shadow: 0 2px 12px #000; }
+    .window { width: 100%; height: 94px; border: 1px solid #ffffff55; border-radius: 20px; background: #100d1cbb; backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 12px 45px #0008, 0 0 30px #b66cff22; }
+    .value { font-size: clamp(30px, 8vw, 44px); font-weight: 850; text-align: center; padding: 0 12px; text-shadow: 0 0 22px #c78aff88; }
+    .value.roll { animation: pulse .12s linear infinite alternate; }
+    @keyframes pulse { from { transform: translateY(-2px); opacity: .72; } to { transform: translateY(2px); opacity: 1; } }
+    .progress { font-size: 12px; color: #eee9f6a8; letter-spacing: .12em; }
+    .controls { width: min(100%, 440px); display: grid; gap: 10px; margin-bottom: 2vh; }
+    button { border: 0; border-radius: 16px; padding: 16px 18px; font-size: 16px; font-weight: 800; color: #170e20; background: linear-gradient(100deg, #f5c6ff, #c9a5ff); box-shadow: 0 8px 30px #a66bff33; cursor: pointer; }
+    button.secondary { background: #ffffff1b; color: #fff; border: 1px solid #ffffff35; box-shadow: none; }
+    button:disabled { opacity: .45; cursor: default; }
+    .note { text-align: center; color: #ffffffa8; font-size: 11px; line-height: 1.4; }
+    #results { display: none; width: min(100%, 440px); max-height: 48svh; overflow: auto; background: #100d1ccc; backdrop-filter: blur(16px); border: 1px solid #ffffff33; border-radius: 18px; padding: 14px; }
+    .result { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid #ffffff20; font-size: 14px; }
+    .result:last-child { border: 0; }
+    .result b { color: #eacbff; text-align: right; }
+    #toast { position: fixed; z-index: 5; left: 20px; right: 20px; bottom: 22px; text-align: center; color: #fff; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <video id="camera" autoplay playsinline muted></video>
+  <div class="shade"></div>
+  <main>
+    <header class="top">
+      <h1>BİR SONRAKİ İLİŞKİN</h1>
+      <div class="sub">Kameranı aç · sonucu keşfet ✦</div>
+    </header>
+    <section class="stage">
+      <div class="category" id="category">HAZIR MISIN?</div>
+      <div class="window"><div class="value" id="value">✨</div></div>
+      <div class="progress" id="progress">7 başlık · tek bir profil</div>
+      <section id="results"></section>
+    </section>
+    <section class="controls">
+      <button id="cameraBtn" type="button">KAMERAYI AÇ</button>
+      <button id="startBtn" class="secondary" type="button" disabled>BAŞLAT</button>
+      <button id="againBtn" class="secondary" type="button" style="display:none">YENİDEN TAHMİN ET</button>
+      <button id="clearBtn" class="secondary" type="button" style="display:none">KAYITLI SONUCU SİL</button>
+      <div class="note">Bu eğlence amaçlı rastgele bir tahmindir. Kamera görüntüsü yalnızca bu tarayıcı oturumunda açılır; kaydedilmez veya gönderilmez. Tahminler de yalnızca bu cihazın tarayıcısında saklanır.</div>
+    </section>
+  </main>
+  <div id="toast"></div>
+  <script>
+    const $ = id => document.getElementById(id);
+    const STORAGE_KEY = 'bir-sonraki-iliskin-sonuc';
+    const data = [
+      ['CİNSİYET', ['Kadın', 'Erkek']],
+      ['YAŞ', ['18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30']],
+      ['BOY', ['150 cm', '155 cm', '160 cm', '165 cm', '168 cm', '170 cm', '172 cm', '175 cm', '178 cm', '180 cm', '183 cm', '185 cm', '188 cm', '190 cm']],
+      ['KİLO', ['45 kg', '48 kg', '50 kg', '52 kg', '55 kg', '58 kg', '60 kg', '63 kg', '65 kg', '68 kg', '70 kg', '73 kg', '75 kg', '78 kg', '80 kg']],
+      ['KİŞİLİK', ['Neşeli', 'Sakin', 'Maceracı', 'Düşünceli', 'Komik', 'Utangaç', 'Özgüvenli', 'Romantik', 'Meraklı', 'Sabırlı']],
+      ['HOBİ', ['Müzik', 'Seyahat', 'Oyun', 'Kitap okumak', 'Spor', 'Fotoğrafçılık', 'Film ve dizi', 'Doğa yürüyüşü', 'Yemek yapmak', 'Resim yapmak']],
+      ['UYUMLULUK', ['%72', '%78', '%83', '%87', '%91', '%94', '%96', '%99']]
+    ];
+    let stream = null;
+    let running = false;
+
+    function escapeHtml(value) {
+      const span = document.createElement('span');
+      span.textContent = value;
+      return span.innerHTML;
+    }
+
+    function renderResults(results) {
+      $('results').innerHTML = results.map(([key, value]) =>
+        `<div class="result"><span>${escapeHtml(key)}</span><b>${escapeHtml(value)}</b></div>`
+      ).join('');
+      $('results').style.display = 'block';
+      $('againBtn').style.display = 'block';
+      $('clearBtn').style.display = 'block';
+    }
+
+    function loadSavedResult() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length === data.length) {
+          renderResults(saved);
+          $('category').textContent = 'KAYITLI SONUCUN';
+          $('progress').textContent = 'Bu cihazda saklandı';
+        }
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    async function openCamera() {
+      if (!window.isSecureContext) {
+        $('toast').textContent = 'Kamera yalnızca HTTPS veya localhost üzerinde kullanılabilir.';
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        $('toast').textContent = 'Bu tarayıcı kamera erişimini desteklemiyor.';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        $('camera').srcObject = stream;
+        $('cameraBtn').textContent = 'KAMERA AÇIK';
+        $('startBtn').disabled = false;
+        $('toast').textContent = '';
+      } catch (error) {
+        $('toast').textContent = error.name === 'NotAllowedError'
+          ? 'Kamera izni reddedildi. Tarayıcı ayarlarından izin verip tekrar dene.'
+          : 'Kamera açılamadı. Kamera bağlantısını ve tarayıcı iznini kontrol et.';
+      }
+    }
+
+    function pick(values) {
+      return values[Math.floor(Math.random() * values.length)];
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function spin() {
+      if (running) return;
+      running = true;
+      $('startBtn').disabled = true;
+      $('againBtn').style.display = 'none';
+      $('clearBtn').style.display = 'none';
+      $('results').style.display = 'none';
+      const results = [];
+
+      for (let i = 0; i < data.length; i++) {
+        const [name, choices] = data[i];
+        $('category').textContent = name;
+        $('progress').textContent = `${i + 1} / ${data.length}`;
+        $('value').classList.add('roll');
+        const start = Date.now();
+        while (Date.now() - start < 1900) {
+          $('value').textContent = pick(choices);
+          await sleep(75 + Math.random() * 65);
+        }
+        const chosen = pick(choices);
+        $('value').textContent = chosen;
+        $('value').classList.remove('roll');
+        results.push([name, chosen]);
+        await sleep(650);
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+      $('category').textContent = 'GELECEKTEKİ PROFİLİN';
+      $('progress').textContent = 'Tahmin tamamlandı · bu cihazda saklandı';
+      renderResults(results);
+      running = false;
+      $('startBtn').disabled = false;
+    }
+
+    function clearSavedResult() {
+      localStorage.removeItem(STORAGE_KEY);
+      $('results').style.display = 'none';
+      $('againBtn').style.display = 'none';
+      $('clearBtn').style.display = 'none';
+      $('category').textContent = 'HAZIR MISIN?';
+      $('value').textContent = '✨';
+      $('progress').textContent = '7 başlık · tek bir profil';
+      $('toast').textContent = 'Bu cihazdaki kayıtlı sonuç silindi.';
+    }
+
+    $('cameraBtn').addEventListener('click', openCamera);
+    $('startBtn').addEventListener('click', spin);
+    $('againBtn').addEventListener('click', spin);
+    $('clearBtn').addEventListener('click', clearSavedResult);
+    window.addEventListener('beforeunload', () => stream?.getTracks().forEach(track => track.stop()));
+
+    loadSavedResult();
+  </script>
+</body>
+</html>
