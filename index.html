@@ -91,7 +91,15 @@
     function loadSavedResult() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (Array.isArray(saved) && saved.length === data.length) {
+        const isRareResult = Array.isArray(saved) &&
+          saved.length === 1 &&
+          saved[0]?.[0] === 'CİNSİYET' &&
+          saved[0]?.[1] === 'No one loves you';
+        if (isRareResult) {
+          renderResults(saved);
+          $('category').textContent = 'GİZLİ SONUÇ';
+          $('progress').textContent = 'Nadir sürpriz · bu cihazda saklandı';
+        } else if (Array.isArray(saved) && saved.length === data.length) {
           renderResults(saved);
           $('category').textContent = 'KAYITLI SONUCUN';
           $('progress').textContent = 'Bu cihazda saklandı';
@@ -149,6 +157,19 @@
         while (Date.now() - start < 1900) {
           $('value').textContent = pick(choices);
           await sleep(75 + Math.random() * 65);
+        }
+        const rareMessage = i === 0 && Math.random() < 0.000001;
+        if (rareMessage) {
+          const rareResults = [['CİNSİYET', 'No one loves you']];
+          $('value').textContent = rareResults[0][1];
+          await sleep(1800);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(rareResults));
+          $('category').textContent = 'GİZLİ SONUÇ';
+          $('progress').textContent = 'Nadir sürpriz · bu cihazda saklandı';
+          renderResults(rareResults);
+          running = false;
+          $('startBtn').disabled = false;
+          return;
         }
         const chosen = pick(choices);
         $('value').textContent = chosen;
