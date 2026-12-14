@@ -94,7 +94,7 @@
         const isRareResult = Array.isArray(saved) &&
           saved.length === 1 &&
           saved[0]?.[0] === 'CİNSİYET' &&
-          saved[0]?.[1] === 'No one loves you';
+          saved[0]?.[1] === 'Gelecekteki ilişkin bulunamadı';
         if (isRareResult) {
           renderResults(saved);
           $('category').textContent = 'GİZLİ SONUÇ';
@@ -160,7 +160,7 @@
         }
         const rareMessage = i === 0 && Math.random() < 0.000001;
         if (rareMessage) {
-          const rareResults = [['CİNSİYET', 'No one loves you']];
+          const rareResults = [['CİNSİYET', 'Gelecekteki ilişkin bulunamadı']];
           $('value').textContent = rareResults[0][1];
           await sleep(1800);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(rareResults));
