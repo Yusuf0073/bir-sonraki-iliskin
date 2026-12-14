@@ -71,7 +71,7 @@
       ['KİŞİLİK', ['Neşeli', 'Sakin', 'Maceracı', 'Düşünceli', 'Komik', 'Utangaç', 'Özgüvenli', 'Romantik', 'Meraklı', 'Sabırlı', 'Ciddi', 'Enerjik', 'Huzursuz', 'Mizah anlayışı güçlü', 'Bağımsız', 'Sempatik', 'Kararlı', 'Sessiz']],
       ['MESLEK', ['Öğretmen', 'Mühendis', 'Doktor', 'Avukat', 'Tasarımcı', 'Girişimci', 'Yazar', 'Sanatçı', 'Öğrenci', 'Şoför', 'Aşçı', 'Fotoğrafçı', 'Araştırmacı', 'Mimar', 'Müzisyen', 'Serbest çalışan', 'Muhasebeci', 'İşsiz']],
       ['HOBİ', ['Müzik', 'Seyahat', 'Oyun', 'Kitap okumak', 'Spor', 'Fotoğrafçılık', 'Film ve dizi', 'Doğa yürüyüşü', 'Yemek yapmak', 'Resim yapmak', 'Dans', 'Yazı yazmak', 'Bahçıvanlık', 'Bisiklet', 'Motorsporları', 'Satranç', 'Gönüllülük']],
-      ['UYUMLULUK', ['%45', '%52', '%58', '%64', '%70', '%76', '%81', '%85', '%88', '%92', '%95', '%97', '%99']]
+      ['UYUMLULUK', ['%45', '%52', '%58', '%64', '%70', '%74', '%75', '%76', '%78', '%80', '%82', '%85', '%88', '%90', '%92', '%95', '%97', '%99']]
     ];
     let stream = null;
     let running = false;
@@ -151,6 +151,13 @@
       return values[Math.floor(Math.random() * values.length)];
     }
 
+    function pickCompatibility() {
+      const roll = Math.random();
+      const lowValues = ['%45', '%52', '%58', '%64', '%70', '%74'];
+      const highValues = ['%75', '%76', '%78', '%80', '%82', '%85', '%88', '%90', '%92', '%95', '%97', '%99'];
+      return roll < 0.30 ? pick(lowValues) : pick(highValues);
+    }
+
     function sleep(ms) {
       return new Promise(resolve => setTimeout(resolve, ms));
     }
@@ -175,7 +182,7 @@
         const start = Date.now();
         while (Date.now() - start < 1900) {
           if (stopRequested || token !== spinToken) break;
-          $('value').textContent = pick(choices);
+          $('value').textContent = name === 'UYUMLULUK' ? pickCompatibility() : pick(choices);
           await sleep(75 + Math.random() * 65);
         }
         if (stopRequested || token !== spinToken) break;
@@ -194,7 +201,7 @@
           $('startBtn').disabled = false;
           return;
         }
-        const chosen = pick(choices);
+        const chosen = name === 'UYUMLULUK' ? pickCompatibility() : pick(choices);
         $('value').textContent = chosen;
         $('value').classList.remove('roll');
         results.push([name, chosen]);
