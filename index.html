@@ -53,7 +53,7 @@
     </section>
     <section class="controls">
       <button id="cameraBtn" type="button">KAMERAYI AÇ</button>
-      <button id="startBtn" class="secondary" type="button" disabled>BAŞLAT</button>
+      <button id="startBtn" class="secondary" type="button">BAŞLAT</button>
       <button id="againBtn" class="secondary" type="button" style="display:none">YENİDEN TAHMİN ET</button>
       <button id="clearBtn" class="secondary" type="button" style="display:none">KAYITLI SONUCU SİL</button>
       <div class="note">Bu eğlence amaçlı rastgele bir tahmindir. Kamera görüntüsü yalnızca bu tarayıcı oturumunda açılır; kaydedilmez veya gönderilmez. Tahminler de yalnızca bu cihazın tarayıcısında saklanır.</div>
@@ -121,19 +121,23 @@
       }
       if (!navigator.mediaDevices?.getUserMedia) {
         $('toast').textContent = 'Bu tarayıcı kamera erişimini desteklemiyor.';
+        $('startBtn').disabled = false;
         return;
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
-        $('camera').srcObject = stream;
-        $('camera').play().catch(() => {});
-        $('cameraBtn').style.display = 'none';
-        $('startBtn').disabled = false;
-        $('toast').textContent = '';
+        await showCameraStream(stream);
       } catch (error) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          await showCameraStream(stream);
+          return;
+        } catch (fallbackError) {
+          error = fallbackError;
+        }
         if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
           $('toast').textContent = 'Kamera izni reddedildi. Tarayıcı adres çubuğundaki kamera simgesinden izin verip tekrar dene.';
         } else if (error.name === 'NotFoundError') {
@@ -144,7 +148,18 @@
           $('toast').textContent = 'Kamera açılamadı. HTTPS bağlantısını ve tarayıcı iznini kontrol et.';
         }
         $('cameraBtn').style.display = 'block';
+        $('startBtn').disabled = false;
       }
+    }
+
+    async function showCameraStream(cameraStream) {
+      $('camera').srcObject = cameraStream;
+      try {
+        await $('camera').play();
+      } catch {}
+      $('cameraBtn').style.display = 'none';
+      $('startBtn').disabled = false;
+      $('toast').textContent = '';
     }
 
     function pick(values) {
