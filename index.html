@@ -33,9 +33,11 @@
     .result:last-child { border: 0; }
     .result b { color: #eacbff; text-align: right; }
     #toast { position: fixed; z-index: 5; left: 20px; right: 20px; bottom: 22px; text-align: center; color: #fff; font-size: 12px; }
+    #stopBtn { position: fixed; z-index: 6; top: max(12px, env(safe-area-inset-top)); right: 12px; display: none; min-width: 58px; padding: 8px 10px; border: 1px solid #ffffff55; border-radius: 999px; background: #140e1dcc; color: #fff; box-shadow: 0 4px 18px #0005; font-size: 11px; }
   </style>
 </head>
 <body>
+  <button id="stopBtn" type="button" aria-label="Tahmini durdur">DURDUR</button>
   <video id="camera" autoplay playsinline muted></video>
   <div class="shade"></div>
   <main>
@@ -69,10 +71,12 @@
       ['KİŞİLİK', ['Neşeli', 'Sakin', 'Maceracı', 'Düşünceli', 'Komik', 'Utangaç', 'Özgüvenli', 'Romantik', 'Meraklı', 'Sabırlı', 'Ciddi', 'Enerjik', 'Huzursuz', 'Mizah anlayışı güçlü', 'Bağımsız', 'Sempatik', 'Kararlı', 'Sessiz']],
       ['MESLEK', ['Öğretmen', 'Mühendis', 'Doktor', 'Avukat', 'Tasarımcı', 'Girişimci', 'Yazar', 'Sanatçı', 'Öğrenci', 'Şoför', 'Aşçı', 'Fotoğrafçı', 'Araştırmacı', 'Mimar', 'Müzisyen', 'Serbest çalışan', 'Muhasebeci', 'İşsiz']],
       ['HOBİ', ['Müzik', 'Seyahat', 'Oyun', 'Kitap okumak', 'Spor', 'Fotoğrafçılık', 'Film ve dizi', 'Doğa yürüyüşü', 'Yemek yapmak', 'Resim yapmak', 'Dans', 'Yazı yazmak', 'Bahçıvanlık', 'Bisiklet', 'Motorsporları', 'Satranç', 'Gönüllülük']],
-      ['UYUMLULUK', ['%18', '%23', '%31', '%38', '%45', '%52', '%58', '%64', '%70', '%76', '%81', '%85', '%88', '%92']]
+      ['UYUMLULUK', ['%45', '%52', '%58', '%64', '%70', '%76', '%81', '%85', '%88', '%92', '%95', '%97', '%99']]
     ];
     let stream = null;
     let running = false;
+    let stopRequested = false;
+    let spinToken = 0;
 
     function escapeHtml(value) {
       const span = document.createElement('span');
@@ -120,15 +124,26 @@
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
         $('camera').srcObject = stream;
+        $('camera').play().catch(() => {});
         $('cameraBtn').style.display = 'none';
         $('startBtn').disabled = false;
         $('toast').textContent = '';
       } catch (error) {
-        $('toast').textContent = error.name === 'NotAllowedError'
-          ? 'Kamera izni reddedildi. Tarayıcı ayarlarından izin verip tekrar dene.'
-          : 'Kamera açılamadı. Kamera bağlantısını ve tarayıcı iznini kontrol et.';
+        if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
+          $('toast').textContent = 'Kamera izni reddedildi. Tarayıcı adres çubuğundaki kamera simgesinden izin verip tekrar dene.';
+        } else if (error.name === 'NotFoundError') {
+          $('toast').textContent = 'Bu cihazda kullanılabilir bir kamera bulunamadı.';
+        } else if (error.name === 'NotReadableError') {
+          $('toast').textContent = 'Kamera başka bir uygulama tarafından kullanılıyor olabilir.';
+        } else {
+          $('toast').textContent = 'Kamera açılamadı. HTTPS bağlantısını ve tarayıcı iznini kontrol et.';
+        }
+        $('cameraBtn').style.display = 'block';
       }
     }
 
@@ -143,6 +158,9 @@
     async function spin() {
       if (running) return;
       running = true;
+      const token = ++spinToken;
+      stopRequested = false;
+      $('stopBtn').style.display = 'block';
       $('startBtn').disabled = true;
       $('againBtn').style.display = 'none';
       $('clearBtn').style.display = 'none';
@@ -156,19 +174,23 @@
         $('value').classList.add('roll');
         const start = Date.now();
         while (Date.now() - start < 1900) {
+          if (stopRequested || token !== spinToken) break;
           $('value').textContent = pick(choices);
           await sleep(75 + Math.random() * 65);
         }
+        if (stopRequested || token !== spinToken) break;
         const rareMessage = i === 0 && Math.random() < 0.000001;
         if (rareMessage) {
           const rareResults = [['CİNSİYET', 'Gelecekteki ilişkin bulunamadı']];
           $('value').textContent = rareResults[0][1];
           await sleep(1800);
+          if (stopRequested || token !== spinToken) return;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(rareResults));
           $('category').textContent = 'GİZLİ SONUÇ';
           $('progress').textContent = 'Nadir sürpriz · bu cihazda saklandı';
           renderResults(rareResults);
           running = false;
+          $('stopBtn').style.display = 'none';
           $('startBtn').disabled = false;
           return;
         }
@@ -179,12 +201,30 @@
         await sleep(650);
       }
 
+      if (stopRequested || token !== spinToken) return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
       $('category').textContent = 'GELECEKTEKİ PROFİLİN';
       $('progress').textContent = 'Tahmin tamamlandı · bu cihazda saklandı';
       renderResults(results);
       running = false;
+      $('stopBtn').style.display = 'none';
       $('startBtn').disabled = false;
+    }
+
+    function stopSpin() {
+      if (!running) return;
+      spinToken++;
+      stopRequested = true;
+      $('value').classList.remove('roll');
+      $('stopBtn').style.display = 'none';
+      $('startBtn').disabled = false;
+      $('againBtn').style.display = 'block';
+      $('category').textContent = 'TAHMİN DURDURULDU';
+      $('value').textContent = 'Yeni denemeye hazır';
+      $('progress').textContent = 'İstediğin sonucu bekle';
+      $('results').style.display = 'none';
+      running = false;
+      $('toast').textContent = 'Tahmin durduruldu. Yeniden başlatabilirsin.';
     }
 
     function clearSavedResult() {
@@ -202,6 +242,7 @@
     $('startBtn').addEventListener('click', spin);
     $('againBtn').addEventListener('click', spin);
     $('clearBtn').addEventListener('click', clearSavedResult);
+    $('stopBtn').addEventListener('click', stopSpin);
     window.addEventListener('beforeunload', () => stream?.getTracks().forEach(track => track.stop()));
 
     loadSavedResult();
